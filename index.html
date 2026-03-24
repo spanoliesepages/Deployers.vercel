@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DEPLOYERS v2.0 — GitHub · Vercel · Netlify</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg:#07090f; --bg2:#0d1117; --bg3:#161b22;
+      --border:#21262d; --brd2:#30363d;
+      --text:#e6edf3; --muted:#6e7681; --muted2:#3d444d;
+      --green:#3fb950; --cyan:#58a6ff; --purple:#a371f7;
+      --orange:#f78166; --yellow:#e3b341;
+      --mono:'JetBrains Mono',monospace;
+      --sans:'Syne',sans-serif;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+    body::before{
+      content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(88,166,255,.025) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(88,166,255,.025) 1px,transparent 1px);
+      background-size:48px 48px;
+    }
+
+    /* ── HEADER ── */
+    header{
+      position:sticky;top:0;z-index:50;height:56px;
+      border-bottom:1px solid var(--border);
+      background:rgba(7,9,15,.92);backdrop-filter:blur(16px);
+      display:flex;align-items:center;padding:0 28px;gap:14px;
+    }
+    .logo{display:flex;align-items:center;gap:10px;}
+    .logo-img{
+      width:30px;height:30px;border-radius:7px;object-fit:cover;
+      display:block;
+    }
+    .logo-name{
+      font-size:15px;font-weight:800;letter-spacing:5px;
+      background:linear-gradient(90deg,#3fb950,#58a6ff,#a371f7);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .logo-v{
+      font-family:var(--mono);font-size:9px;color:var(--green);
+      border:1px solid rgba(63,185,80,.3);background:rgba(63,185,80,.08);
+      padding:2px 6px;border-radius:99px;
+    }
+    header .sp{flex:1;}
+    .hdr-note{font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+    .hdr-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s ease infinite;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* ── LAYOUT ── */
+    .wrap{
+      position:relative;z-index:1;max-width:1080px;margin:0 auto;
+      padding:36px 20px 80px;display:grid;
+      grid-template-columns:1fr 320px;gap:20px;align-items:start;
+    }
+    @media(max-width:780px){.wrap{grid-template-columns:1fr;}}
+
+    /* ── PLATFORM PICKER ── */
+    .platform-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .plat-btn{
+      padding:14px 10px;background:var(--bg2);border:1px solid var(--border);
+      border-radius:10px;cursor:pointer;text-align:center;
+      transition:all .2s;position:relative;overflow:hidden;
+    }
+    .plat-btn::before{content:'';position:absolute;inset:0;background:var(--pc,#fff);opacity:0;transition:opacity .2s;}
+    .plat-btn:hover::before{opacity:.04;}
+    .plat-btn.active{border-color:var(--pc,#fff);box-shadow:0 0 0 1px var(--pc,#fff),0 0 20px -8px var(--pc,#fff);}
+    .plat-btn.active::before{opacity:.07;}
+    .plat-logo{font-size:22px;margin-bottom:6px;}
+    .plat-name{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text);font-weight:600;}
+    .plat-tag{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px;}
+    .plat-badge{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:8px;letter-spacing:1px;padding:2px 6px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--muted);}
+    /* FIX: IDs harus cocok dengan JS — pgh, pvc, pnl */
+    #pgh{--pc:#f0f6fc;}
+    #pvc{--pc:#a371f7;}
+    #pnl{--pc:#00c7b7;}
+
+    /* ── CARD ── */
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+    .card:last-child{margin-bottom:0;}
+    .chdr{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+    .mac{display:flex;gap:5px;}
+    .mac span{width:10px;height:10px;border-radius:50%;}
+    .mac .r{background:#ff5f57}.mac .y{background:#febc2e}.mac .g{background:#28c840}
+    .ctitle{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted);}
+    .cbody{padding:18px;}
+
+    /* ── FIELDS ── */
+    .field{margin-bottom:18px;}
+    .field:last-child{margin-bottom:0;}
+    label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:7px;}
+    label em{color:var(--orange);font-style:normal;}
+    .iw{position:relative;}
+    input[type=text],input[type=password],textarea{
+      width:100%;background:var(--bg);border:1px solid var(--brd2);border-radius:7px;
+      padding:10px 13px;color:var(--text);font-family:var(--mono);font-size:12px;
+      outline:none;transition:border-color .2s,box-shadow .2s;
+    }
+    input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(88,166,255,.1);}
+    .urlprev{margin-top:7px;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:11px;color:var(--muted);}
+    .urlprev span{color:var(--cyan);}
+
+    /* ── EDITOR ── */
+    .edwrap{border:1px solid var(--brd2);border-radius:8px;overflow:hidden;transition:border-color .2s;}
+    .edwrap:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(88,166,255,.1);}
+    .edbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border-bottom:1px solid var(--border);}
+    .edtabs{display:flex;}
+    .edtab{
+      font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:9px 16px;
+      background:none;border:none;border-bottom:2px solid transparent;
+      color:var(--muted);cursor:pointer;transition:all .15s;
+    }
+    .edtab:hover{color:var(--text);}
+    .edtab.active[data-l="html"]{color:var(--orange);border-bottom-color:var(--orange);}
+    .edtab.active[data-l="css"]{color:#c678dd;border-bottom-color:#c678dd;}
+    .edtab.active[data-l="js"]{color:var(--yellow);border-bottom-color:var(--yellow);}
+    .edacts{display:flex;gap:6px;padding-right:10px;}
+    .edact{
+      font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;
+      color:var(--muted);background:none;border:1px solid var(--brd2);
+      padding:3px 9px;border-radius:4px;cursor:pointer;transition:all .15s;
+    }
+    .edact:hover{color:var(--text);background:var(--bg2);}
+    .edpane{display:none;}
+    .edpane.active{display:block;}
+    .edpane textarea{
+      width:100%;min-height:200px;resize:vertical;background:var(--bg);border:none;
+      padding:13px;font-family:var(--mono);font-size:12px;line-height:1.65;
+      tab-size:2;color:var(--text);display:block;box-sizing:border-box;
+    }
+    .edfoot{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:5px 12px;background:var(--bg3);border-top:1px solid var(--border);
+      font-family:var(--mono);font-size:9px;
+    }
+    .edchars{color:var(--muted2);}
+    .edok{color:var(--green);}
+
+    /* ── DROPZONE ── */
+    #dz{border:2px dashed var(--brd2);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:10px;}
+    #dz:hover,#dz.over{border-color:var(--cyan);background:rgba(88,166,255,.04);}
+    .dzic{font-size:26px;margin-bottom:6px;}
+    .dztx{font-family:var(--mono);font-size:11px;color:var(--muted);}
+    .dztx b{color:var(--cyan);}
+    .sep{display:flex;align-items:center;gap:10px;margin:10px 0;font-family:var(--mono);font-size:10px;color:var(--muted2);}
+    .sep::before,.sep::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    /* ── DEPLOY BTN ── */
+    #depbtn{
+      width:100%;padding:13px;border:none;border-radius:8px;
+      font-family:var(--sans);font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+      cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px;
+      background:linear-gradient(135deg,#238636,#1a7f37);color:#fff;
+      margin-top:20px;position:relative;overflow:hidden;
+    }
+    #depbtn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);opacity:0;transition:opacity .2s;}
+    #depbtn:hover:not(:disabled)::after{opacity:1;}
+    #depbtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(35,134,54,.35);}
+    #depbtn:disabled{opacity:.5;cursor:not-allowed;}
+    .spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+    .spin.on{display:block;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── TERMINAL ── */
+    .term{background:var(--bg);border-radius:0 0 12px 12px;padding:14px;min-height:150px;max-height:260px;overflow-y:auto;font-family:var(--mono);font-size:11px;line-height:1.9;}
+    .term::-webkit-scrollbar{width:3px;}
+    .term::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:2px;}
+    .tl{display:flex;gap:10px;animation:tli .15s ease;}
+    @keyframes tli{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+    .tt{color:var(--muted2);min-width:64px;}
+    .tm{flex:1;}
+    .tm.i{color:var(--muted)}.tm.s{color:var(--green)}.tm.e{color:var(--orange)}
+    .tm.w{color:var(--yellow)}.tm.a{color:var(--cyan)}.tm.b{color:var(--text);font-weight:700}
+    .tm.p{color:var(--purple)}
+
+    /* ── SIDEBAR ── */
+    .sidebar{display:flex;flex-direction:column;gap:14px;}
+
+    /* ── RESULT CARD ── */
+    #rescard{display:none;background:var(--bg2);border:1px solid var(--green);border-radius:12px;overflow:hidden;box-shadow:0 0 30px rgba(63,185,80,.12);}
+    #rescard.show{display:block;animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+    @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+    .restop{padding:20px;text-align:center;background:linear-gradient(135deg,rgba(63,185,80,.12),rgba(63,185,80,.04));border-bottom:1px solid rgba(63,185,80,.2);}
+    .resic{font-size:34px;margin-bottom:6px;}
+    .restitle{font-size:13px;font-weight:800;letter-spacing:3px;color:var(--green);margin-bottom:3px;}
+    .ressub{font-family:var(--mono);font-size:9px;color:var(--muted);}
+    .resbody{padding:14px;}
+    .urlrow{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--brd2);border-radius:6px;padding:9px 11px;margin-bottom:10px;}
+    .urllbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--green);min-width:28px;}
+    .urlv{font-family:var(--mono);font-size:11px;color:var(--cyan);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .urlcp{cursor:pointer;color:var(--muted);font-size:13px;transition:color .15s;flex-shrink:0;}
+    .urlcp:hover{color:var(--green);}
+    .resbtn{display:block;width:100%;padding:10px;text-align:center;text-decoration:none;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border-radius:6px;transition:all .2s;margin-bottom:8px;}
+    .resbtn.pri{background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);color:var(--green);}
+    .resbtn.pri:hover{background:rgba(63,185,80,.2);}
+    .resbtn.sec{background:transparent;border:1px solid var(--border);color:var(--muted);}
+    .resbtn.sec:hover{color:var(--text);background:var(--bg3);border-color:var(--brd2);}
+    .resnote{margin-top:10px;padding:9px 11px;background:rgba(227,179,65,.07);border:1px solid rgba(227,179,65,.2);border-radius:6px;font-family:var(--mono);font-size:9px;color:var(--yellow);line-height:1.7;}
+
+    /* ── PLATFORM SHOW/HIDE ── */
+    .pg,.pv,.pn{display:none;}
+    body.mode-gh .pg{display:block;}
+    body.mode-vc .pv{display:block;}
+    body.mode-nl .pn{display:block;}
+
+    /* ── HISTORY ── */
+    .hist{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+    .hi{display:flex;align-items:center;gap:9px;padding:11px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+    .hi:last-child{border-bottom:none;}
+    .hi:hover{background:var(--bg3);}
+    .hidot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+    .hidot.gh{background:#f0f6fc}.hidot.vc{background:#a371f7}.hidot.nl{background:#00c7b7}
+    .hiinf{flex:1;min-width:0;}
+    .hinm{font-family:var(--mono);font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .hipl{font-family:var(--mono);font-size:9px;color:var(--muted2);margin-top:2px;}
+    .hiarr{color:var(--muted2);font-size:11px;}
+    .hempty{padding:22px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted2);}
+
+    /* ── TOAST ── */
+    #toast{
+      position:fixed;bottom:20px;left:50%;
+      transform:translateX(-50%) translateY(60px);
+      background:var(--bg3);border:1px solid var(--brd2);
+      padding:9px 18px;border-radius:8px;font-family:var(--mono);
+      font-size:12px;color:var(--green);z-index:999;white-space:nowrap;transition:transform .3s;
+    }
+    #toast.on{transform:translateX(-50%) translateY(0);}
+
+    /* ── POWERED BY CARD ── */
+    .pw-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
+    .pw-title{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;}
+    .pw-items{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;}
+  </style>
+</head>
+<body class="mode-gh">
+
+<header>
+  <div class="logo">
+    <img src="logo.jpg" class="logo-img" alt="DEPLOYERS"/>
+    <div class="logo-name">DEPLOYERS</div>
+    <div class="logo-v">v2.0</div>
+  </div>
+  <div class="sp"></div>
+  <div class="hdr-note"><div class="hdr-dot"></div></div>
+</header>
+
+<div class="wrap">
+  <div>
+
+    <!-- 01 Platform -->
+    <div class="card">
+      <div class="chdr">
+        <div class="mac"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="ctitle">01 — PILIH PLATFORM</div>
+      </div>
+      <div class="cbody">
+        <div class="platform-picker">
+          <!-- FIX: ID harus pgh/pvc/pnl biar cocok sama JS -->
+          <div class="plat-btn active" id="pgh" onclick="setPlat('gh')">
+            <div class="plat-logo">🐙</div>
+            <div class="plat-name">GitHub</div>
+            <div class="plat-tag">GitHub Pages</div>
+            <div class="plat-badge">FREE · STATIC</div>
+          </div>
+          <div class="plat-btn" id="pvc" onclick="setPlat('vc')">
+            <div class="plat-logo">▲</div>
+            <div class="plat-name">Vercel</div>
+            <div class="plat-tag">Instant Deploy</div>
+            <div class="plat-badge">FREE · FAST</div>
+          </div>
+          <div class="plat-btn" id="pnl" onclick="setPlat('nl')">
+            <div class="plat-logo">🌿</div>
+            <div class="plat-name">Netlify</div>
+            <div class="plat-tag">Drop & Deploy</div>
+            <div class="plat-badge">FREE · CDN</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 Config -->
+    <div class="card">
+      <div class="chdr">
+        <div class="mac"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="ctitle">02 — KONFIGURASI</div>
+      </div>
+      <div class="cbody">
+        <!-- GitHub config -->
+        <div class="field pg">
+          <label>Nama Repository <em>*</em></label>
+          <input type="text" id="ghrepo" placeholder="nama-web-gue" oninput="upPrev()"/>
+          <div class="urlprev">🔗 <span id="ghprev">username.github.io/nama-web-gue</span></div>
+        </div>
+        <!-- Vercel config -->
+        <div class="field pv">
+          <label>Nama Project <em>*</em></label>
+          <input type="text" id="vcname" placeholder="nama-project-gue" oninput="upPrev()"/>
+          <div class="urlprev">🔗 <span id="vcprev">nama-project-gue.vercel.app</span></div>
+        </div>
+        <!-- Netlify config -->
+        <div class="field pn">
+          <label>Nama Site <span style="color:var(--muted);font-size:9px;">(opsional)</span></label>
+          <input type="text" id="nlname" placeholder="nama-site-gue" oninput="upPrev()"/>
+          <div class="urlprev">🔗 <span id="nlprev">auto-xxxxx.netlify.app</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 Code Editor -->
+    <div class="card">
+      <div class="chdr">
+        <div class="mac"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="ctitle">03 — KODE</div>
+      </div>
+      <div class="cbody">
+        <div id="dz" onclick="document.getElementById('fidir').click()">
+          <div class="dzic">📂</div>
+          <div class="dztx">
+            <b>Pilih Folder</b> — atau <span style="color:var(--cyan);cursor:pointer;" onclick="event.stopPropagation();document.getElementById('fi').click()">file (HTML/CSS/JS)</span>
+          </div>
+        </div>
+        <input type="file" id="fi" accept=".html,.htm,.css,.js" style="display:none;" onchange="loadFile(this)" multiple/>
+        <input type="file" id="fidir" style="display:none;" webkitdirectory multiple onchange="loadFolder(this)"/>
+        <div class="sep">atau tulis langsung</div>
+        <div class="edwrap">
+          <div class="edbar">
+            <div class="edtabs">
+              <button class="edtab active" data-l="html" onclick="switchTab('html')">HTML</button>
+              <button class="edtab" data-l="css" onclick="switchTab('css')">CSS</button>
+              <button class="edtab" data-l="js" onclick="switchTab('js')">JS</button>
+            </div>
+            <div class="edacts">
+              <button class="edact" onclick="loadEx()">Contoh</button>
+              <button class="edact" onclick="clearAll()">Hapus</button>
+            </div>
+          </div>
+          <div class="edpane active" id="pane-html">
+            <textarea id="code-html" placeholder="<!DOCTYPE html>&#10;<html>&#10;  <body><h1>Hello!</h1></body>&#10;</html>" oninput="upd()"></textarea>
+          </div>
+          <div class="edpane" id="pane-css">
+            <textarea id="code-css" placeholder="/* CSS lo di sini */&#10;body { font-family: sans-serif; }" oninput="upd()"></textarea>
+          </div>
+          <div class="edpane" id="pane-js">
+            <textarea id="code-js" placeholder="// JavaScript lo di sini&#10;console.log('Hello!');" oninput="upd()"></textarea>
+          </div>
+          <div class="edfoot">
+            <span class="edchars" id="chars">0 karakter</span>
+            <span class="edok" id="edst">● READY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 Deploy -->
+    <div class="card">
+      <div class="chdr">
+        <div class="mac"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <div class="ctitle">04 — DEPLOY</div>
+      </div>
+      <div class="cbody" style="padding-bottom:0;">
+        <button id="depbtn" onclick="deploy()">
+          <span class="spin" id="spin"></span>
+          <span id="btntx">🚀 &nbsp;DEPLOY SEKARANG</span>
+        </button>
+      </div>
+      <div class="term" id="term">
+        <div class="tl">
+          <span class="tt">00:00:00</span>
+          <span class="tm a">DEPLOYERS v2.0 siap — GitHub · Vercel · Netlify.</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main col -->
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- Result Card -->
+    <div id="rescard">
+      <div class="restop">
+        <div class="resic">🎉</div>
+        <div class="restitle">DEPLOYED!</div>
+        <div class="ressub" id="reslabel">Web lo udah live!</div>
+      </div>
+      <div class="resbody">
+        <div class="urlrow">
+          <span class="urllbl">LIVE</span>
+          <span class="urlv" id="reslive">-</span>
+          <span class="urlcp" title="Salin URL" onclick="cpUrl('live')">📋</span>
+        </div>
+        <div class="urlrow" id="resreporow">
+          <span class="urllbl">REPO</span>
+          <span class="urlv" id="resrepo">-</span>
+          <span class="urlcp" title="Salin URL" onclick="cpUrl('repo')">📋</span>
+        </div>
+        <a id="resopen" href="#" target="_blank" rel="noopener" class="resbtn pri">🌐 &nbsp;BUKA WEB</a>
+        <a id="resdash" href="#" target="_blank" rel="noopener" class="resbtn sec">⬛ &nbsp;DASHBOARD</a>
+        <div class="resnote" id="resnote" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Powered By -->
+    <div class="pw-card">
+      <div class="pw-title">POWERED BY</div>
+      <div class="pw-items">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--green);">🐙 GitHub Pages</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--purple);">▲ Vercel</span>
+        <span style="font-family:var(--mono);font-size:11px;color:#00c7b7;">🌿 Netlify</span>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="hist">
+      <div class="chdr"><div class="ctitle">🕐 &nbsp;RIWAYAT DEPLOY</div></div>
+      <div id="histlist"><div class="hempty">Belum ada deploy.</div></div>
+    </div>
+
+  </div><!-- /sidebar -->
+</div><!-- /wrap -->
+
+<div id="toast">✅ URL disalin!</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let plat    = 'gh';
+let ghUser  = '';
+let lastLive = '', lastRepo = '', lastDash = '';
+const HK    = 'deployr_v2';
+
+// Token sudah di-embed — ubah sesuai kebutuhan
+const KEYS = {
+  gh: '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',
+  vc: 'vcp_2OQEf26GulYOwaEVROYjxz9PFsJico1VJSr1ffiCgtUaeqjm5p2szzsx',
+  nl: 'nfp_VmXmTUDTVgWvPCq6GyqPhs6MCXgRVQWs35e2'
+};
+
+// ID map: platform code → button element ID
+const BTN_IDS = { gh: 'pgh', vc: 'pvc', nl: 'pnl' };
+
+// ══════════════════════════════════════════
+//  PLATFORM SWITCHER
+// ══════════════════════════════════════════
+function setPlat(p) {
+  plat = p;
+  document.body.className = 'mode-' + p;
+  // Toggle active class dengan ID yang bener
+  Object.keys(BTN_IDS).forEach(key => {
+    const el = document.getElementById(BTN_IDS[key]);
+    if (el) el.classList.toggle('active', key === p);
+  });
+  upPrev();
+}
+
+function upPrev() {
+  if (plat === 'gh') {
+    const r = (document.getElementById('ghrepo').value || 'nama-web-gue')
+      .replace(/\s+/g, '-').toLowerCase();
+    document.getElementById('ghprev').textContent =
+      `${ghUser || 'username'}.github.io/${r}`;
+  }
+  if (plat === 'vc') {
+    const n = (document.getElementById('vcname').value || 'nama-project-gue')
+      .replace(/\s+/g, '-').toLowerCase();
+    document.getElementById('vcprev').textContent = `${n}.vercel.app`;
+  }
+  if (plat === 'nl') {
+    const n = document.getElementById('nlname').value
+      .replace(/\s+/g, '-').toLowerCase();
+    document.getElementById('nlprev').textContent =
+      n ? `${n}.netlify.app` : 'auto-xxxxx.netlify.app';
+  }
+}
+
+// Auto-detect GitHub username pas load
+(async function initGHUser() {
+  try {
+    const r = await fetch('https://api.github.com/user', {
+      headers: {
+        Authorization: 'token ' + KEYS.gh,
+        Accept: 'application/vnd.github.v3+json'
+      }
+    });
+    if (r.ok) {
+      const u = await r.json();
+      ghUser = u.login || '';
+      upPrev();
+    }
+  } catch (_) {}
+})();
+
+// ══════════════════════════════════════════
+//  EDITOR
+// ══════════════════════════════════════════
+function switchTab(lang) {
+  document.querySelectorAll('.edtab').forEach(t =>
+    t.classList.toggle('active', t.dataset.l === lang)
+  );
+  document.querySelectorAll('.edpane').forEach(p =>
+    p.classList.toggle('active', p.id === 'pane-' + lang)
+  );
+  upd();
+}
+
+function clearAll() {
+  ['html', 'css', 'js'].forEach(l =>
+    document.getElementById('code-' + l).value = ''
+  );
+  upd();
+  log('🗑️ Editor dibersihkan.', 'i');
+}
+
+function upd() {
+  const total = ['html', 'css', 'js'].reduce((s, l) =>
+    s + document.getElementById('code-' + l).value.length, 0
+  );
+  document.getElementById('chars').textContent =
+    total.toLocaleString('id-ID') + ' karakter';
+  document.getElementById('edst').textContent =
+    total > 0 ? '● LOADED' : '● READY';
+}
+
+// Gabungin HTML + CSS + JS jadi satu file
+function buildHTML() {
+  const html = document.getElementById('code-html').value.trim();
+  const css  = document.getElementById('code-css').value.trim();
+  const js   = document.getElementById('code-js').value.trim();
+
+  if (!html && !css && !js) return '';
+
+  // Kalau ga ada HTML skeleton, bungkus otomatis
+  if (!html) {
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  ${css ? `<style>\n${css}\n</style>` : ''}
+</head>
+<body>
+  ${js ? `<script>\n${js}\n<\/script>` : ''}
+</body>
+</html>`;
+  }
+
+  let out = html;
+
+  // Inject CSS sebelum </head>, atau di awal kalau ga ada </head>
+  if (css) {
+    const styleTag = `<style>\n${css}\n</style>`;
+    if (out.includes('</head>')) {
+      out = out.replace('</head>', styleTag + '\n</head>');
+    } else {
+      out = styleTag + '\n' + out;
+    }
+  }
+
+  // Inject JS sebelum </body>, atau di akhir kalau ga ada </body>
+  if (js) {
+    const scriptTag = `<script>\n${js}\n<\/script>`;
+    if (out.includes('</body>')) {
+      out = out.replace('</body>', scriptTag + '\n</body>');
+    } else {
+      out = out + '\n' + scriptTag;
+    }
+  }
+
+  return out;
+}
+
+function loadEx() {
+  document.getElementById('code-html').value =
+`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Web Gue 🚀</title>
+</head>
+<body>
+  <div class="card">
+    <h1>Hello World! 🚀</h1>
+    <p>Web ini di-deploy dalam hitungan detik<br>pakai <strong>DEPLOYERS</strong></p>
+    <div class="badge">LIVE · DEPLOYED</div>
+  </div>
+</body>
+</html>`;
+
+  document.getElementById('code-css').value =
+`* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #07090f, #0d1117);
+  font-family: 'Segoe UI', sans-serif;
+}
+.card {
+  text-align: center; padding: 60px 50px;
+  background: #161b22; border: 1px solid #30363d; border-radius: 16px; max-width: 500px;
+}
+h1 {
+  font-size: 2.8rem; margin-bottom: 12px;
+  background: linear-gradient(135deg, #3fb950, #58a6ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+p { color: #8b949e; line-height: 1.7; margin-bottom: 20px; }
+.badge {
+  display: inline-block; padding: 6px 14px; border-radius: 99px;
+  background: rgba(63,185,80,.1); border: 1px solid rgba(63,185,80,.3);
+  color: #3fb950; font-size: 12px; letter-spacing: 2px;
+}`;
+
+  document.getElementById('code-js').value =
+`// Animasi masuk sederhana
+const card = document.querySelector('.card');
+card.style.cssText = 'opacity:0;transform:translateY(20px);transition:all .6s ease';
+setTimeout(() => {
+  card.style.opacity = '1';
+  card.style.transform = 'translateY(0)';
+}, 100);`;
+
+  switchTab('html');
+  upd();
+  log('📝 Contoh kode berhasil dimuat!', 's');
+}
+
+// ══════════════════════════════════════════
+//  FILE PICKER & DRAG-DROP
+// ══════════════════════════════════════════
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => {
+  e.preventDefault();
+  dz.classList.add('over');
+});
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('over');
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
+  files.length === 1 ? readSingleFile(files[0]) : loadMultipleFiles(files);
+});
+
+function loadFile(input) {
+  const files = [...input.files];
+  if (!files.length) return;
+  files.length === 1 ? readSingleFile(files[0]) : loadMultipleFiles(files);
+  input.value = ''; // reset biar bisa pilih file yang sama lagi
+}
+
+function loadFolder(input) {
+  const files = [...input.files];
+  if (!files.length) return;
+  loadMultipleFiles(files);
+  input.value = '';
+}
+
+function readSingleFile(f) {
+  const ext = f.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  reader.onerror = () => log(`❌ Gagal baca file "${f.name}"`, 'e');
+  reader.onload = e => {
+    if (ext === 'css')       { document.getElementById('code-css').value  = e.target.result; switchTab('css'); }
+    else if (ext === 'js')  { document.getElementById('code-js').value   = e.target.result; switchTab('js'); }
+    else                    { document.getElementById('code-html').value  = e.target.result; switchTab('html'); }
+    upd();
+    log(`✅ File "${f.name}" berhasil dimuat!`, 's');
+  };
+  reader.readAsText(f);
+}
+
+function loadMultipleFiles(files) {
+  const webFiles = files.filter(f => /\.(html?|css|js)$/i.test(f.name));
+  if (!webFiles.length) {
+    log('⚠️ Tidak ada file HTML/CSS/JS yang ditemukan.', 'w');
+    return;
+  }
+  // Clear dulu kalau load folder
+  ['html','css','js'].forEach(l => document.getElementById('code-' + l).value = '');
+
+  let done = 0;
+  webFiles.forEach(f => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const reader = new FileReader();
+    reader.onerror = () => { done++; };
+    reader.onload = e => {
+      if (ext === 'css') {
+        const cur = document.getElementById('code-css').value;
+        document.getElementById('code-css').value = cur ? cur + '\n' + e.target.result : e.target.result;
+      } else if (ext === 'js') {
+        const cur = document.getElementById('code-js').value;
+        document.getElementById('code-js').value = cur ? cur + '\n' + e.target.result : e.target.result;
+      } else {
+        // HTML — file terakhir yang menang
+        document.getElementById('code-html').value = e.target.result;
+      }
+      done++;
+      if (done === webFiles.length) {
+        switchTab('html');
+        upd();
+        log(`✅ ${done} file berhasil dimuat!`, 's');
+      }
+    };
+    reader.readAsText(f);
+  });
+}
+
+// ══════════════════════════════════════════
+//  TERMINAL LOG
+// ══════════════════════════════════════════
+function log(msg, type = 'i') {
+  const term = document.getElementById('term');
+  const row  = document.createElement('div');
+  row.className = 'tl';
+  row.innerHTML =
+    `<span class="tt">${new Date().toTimeString().slice(0,8)}</span>` +
+    `<span class="tm ${type}">${msg}</span>`;
+  term.appendChild(row);
+  term.scrollTop = term.scrollHeight;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ══════════════════════════════════════════
+//  COPY URL
+// ══════════════════════════════════════════
+function cpUrl(which) {
+  const url = which === 'live' ? lastLive : lastRepo;
+  if (!url) return;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('✅ URL disalin!');
+  }).catch(() => {
+    // Fallback untuk browser yang nggak support clipboard API
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✅ URL disalin!');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 2500);
+}
+
+// ══════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════
+function saveHistory(name, live, dash, p) {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem(HK) || '[]'); } catch (_) {}
+  h.unshift({ name, live, dash, p, time: new Date().toLocaleString('id-ID') });
+  if (h.length > 12) h = h.slice(0, 12);
+  try { localStorage.setItem(HK, JSON.stringify(h)); } catch (_) {}
+  renderHistory();
+}
+
+function renderHistory() {
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem(HK) || '[]'); } catch (_) {}
+  const el = document.getElementById('histlist');
+  if (!h.length) {
+    el.innerHTML = '<div class="hempty">Belum ada deploy.</div>';
+    return;
+  }
+  const ic = { gh: '🐙', vc: '▲', nl: '🌿' };
+  const lb = { gh: 'GitHub Pages', vc: 'Vercel', nl: 'Netlify' };
+  el.innerHTML = h.map(x => `
+    <div class="hi" onclick="window.open('${x.live}','_blank')" title="${x.live}">
+      <div class="hidot ${x.p}"></div>
+      <div class="hiinf">
+        <div class="hinm">${ic[x.p] || '🌐'} ${x.name}</div>
+        <div class="hipl">${lb[x.p] || x.p} · ${x.time}</div>
+      </div>
+      <div class="hiarr">↗</div>
+    </div>`).join('');
+}
+renderHistory(); // Render saat page load
+
+// ══════════════════════════════════════════
+//  RESULT CARD
+// ══════════════════════════════════════════
+function showResult(live, repo, dash, label, note) {
+  lastLive = live;
+  lastRepo = repo || '';
+  lastDash = dash;
+
+  document.getElementById('reslive').textContent = live;
+  document.getElementById('resrepo').textContent = repo || '-';
+  document.getElementById('resreporow').style.display = repo ? 'flex' : 'none';
+  document.getElementById('resopen').href  = live;
+  document.getElementById('resdash').href  = dash;
+  document.getElementById('reslabel').textContent = label;
+
+  const rn = document.getElementById('resnote');
+  rn.textContent = note || '';
+  rn.style.display = note ? 'block' : 'none';
+
+  document.getElementById('rescard').classList.add('show');
+
+  // Auto-scroll ke result di mobile
+  if (window.innerWidth < 780) {
+    setTimeout(() =>
+      document.getElementById('rescard').scrollIntoView({ behavior: 'smooth' }), 200
+    );
+  }
+}
+
+// ══════════════════════════════════════════
+//  DEPLOY ROUTER
+// ══════════════════════════════════════════
+async function deploy() {
+  const code = buildHTML();
+  if (!code) {
+    log('❌ Kode HTML/CSS/JS masih kosong! Isi dulu ya.', 'e');
+    return;
+  }
+
+  const btn   = document.getElementById('depbtn');
+  const spin  = document.getElementById('spin');
+  const btntx = document.getElementById('btntx');
+
+  btn.disabled = true;
+  spin.classList.add('on');
+  btntx.textContent = 'Deploying...';
+
+  try {
+    if (plat === 'gh') await depGH(KEYS.gh, code);
+    if (plat === 'vc') await depVC(KEYS.vc, code);
+    if (plat === 'nl') await depNL(KEYS.nl, code);
+  } catch (err) {
+    log(`❌ ERROR: ${err.message}`, 'e');
+    log('💡 Cek koneksi & pastiin token masih valid.', 'w');
+  } finally {
+    btn.disabled = false;
+    spin.classList.remove('on');
+    btntx.textContent = '🚀  DEPLOY SEKARANG';
+  }
+}
+
+// ══════════════════════════════════════════
+//  GITHUB DEPLOY
+// ══════════════════════════════════════════
+async function depGH(token, code) {
+  const rn = (document.getElementById('ghrepo').value || '').trim()
+    .replace(/\s+/g, '-').toLowerCase()
+    .replace(/[^a-z0-9\-_.]/g, '');
+
+  if (!rn) { log('❌ Nama repository belum diisi!', 'e'); return; }
+
+  log('🔑 Verifikasi GitHub token...', 'a');
+  const ur = await fetch('https://api.github.com/user', {
+    headers: {
+      Authorization: 'token ' + token,
+      Accept: 'application/vnd.github.v3+json'
+    }
+  });
+  if (!ur.ok) throw new Error('Token GitHub tidak valid! Cek lagi ya.');
+  const user = await ur.json();
+  ghUser = user.login;
+  log(`✅ Login sebagai: ${user.login}`, 's');
+  upPrev();
+
+  log(`📁 Membuat repository "${rn}"...`, 'a');
+  const rr = await fetch('https://api.github.com/user/repos', {
+    method: 'POST',
+    headers: {
+      Authorization: 'token ' + token,
+      Accept: 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name: rn,
+      description: 'Deployed via DEPLOYERS 🚀',
+      private: false,
+      auto_init: false
+    })
+  });
+
+  if (rr.status === 422) {
+    log('⚠️ Repository udah ada, akan diupdate...', 'w');
+  } else if (!rr.ok) {
+    const e = await rr.json();
+    throw new Error(e.message || 'Gagal bikin repository');
+  } else {
+    log('✅ Repository berhasil dibuat!', 's');
+    await delay(800);
+  }
+
+  log('📝 Upload index.html...', 'a');
+  // Ambil SHA kalau file udah ada (untuk update)
+  let sha;
+  const cf = await fetch(
+    `https://api.github.com/repos/${user.login}/${rn}/contents/index.html`,
+    { headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github.v3+json' } }
+  );
+  if (cf.ok) sha = (await cf.json()).sha;
+
+  // Encode ke base64 (support Unicode)
+  const b64 = btoa(unescape(encodeURIComponent(code)));
+  const payload = {
+    message: `🚀 Deploy via DEPLOYERS — ${new Date().toLocaleString('id-ID')}`,
+    content: b64
+  };
+  if (sha) payload.sha = sha;
+
+  const up = await fetch(
+    `https://api.github.com/repos/${user.login}/${rn}/contents/index.html`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    }
+  );
+  if (!up.ok) { const e = await up.json(); throw new Error(e.message || 'Gagal upload file'); }
+  log('✅ File berhasil diupload!', 's');
+  await delay(600);
+
+  log('🌐 Aktifkan GitHub Pages...', 'a');
+  const pr = await fetch(
+    `https://api.github.com/repos/${user.login}/${rn}/pages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ source: { branch: 'main', path: '/' } })
+    }
+  );
+
+  if (pr.status === 409) log('ℹ️ GitHub Pages udah aktif sebelumnya!', 'w');
+  else if (pr.ok || pr.status === 201) log('✅ GitHub Pages berhasil diaktifkan!', 's');
+  else log('⚠️ Aktifkan Pages manual: Settings → Pages di repo lo.', 'w');
+
+  const live = `https://${user.login}.github.io/${rn}/`;
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+  log('🎉 GITHUB DEPLOY SUKSES!', 'b');
+  log(`🔗 ${live}`, 's');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+
+  const repoUrl = `https://github.com/${user.login}/${rn}`;
+  showResult(live, repoUrl, repoUrl, 'Live di GitHub Pages 🐙',
+    '⚠️ GitHub Pages butuh 1–2 menit aktif pertama kali. Refresh kalau belum muncul.');
+  saveHistory(rn, live, repoUrl, 'gh');
+}
+
+// ══════════════════════════════════════════
+//  VERCEL DEPLOY
+// ══════════════════════════════════════════
+async function depVC(token, code) {
+  const pn = (document.getElementById('vcname').value || '').trim()
+    .replace(/\s+/g, '-').toLowerCase()
+    .replace(/[^a-z0-9\-]/g, '');
+
+  if (!pn) { log('❌ Nama project belum diisi!', 'e'); return; }
+
+  log('🔑 Verifikasi Vercel token...', 'a');
+  const ur = await fetch('https://api.vercel.com/v2/user', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if (!ur.ok) throw new Error('Token Vercel tidak valid!');
+  const ud = await ur.json();
+  const uname = ud.user?.username || ud.user?.email || 'OK';
+  log(`✅ Login sebagai: ${uname}`, 's');
+
+  log(`🚀 Deploy "${pn}" ke Vercel...`, 'a');
+  const dr = await fetch('https://api.vercel.com/v13/deployments', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      name: pn,
+      files: [{ file: 'index.html', data: code, encoding: 'utf-8' }],
+      projectSettings: { framework: null },
+      target: 'production'
+    })
+  });
+
+  if (!dr.ok) {
+    const e = await dr.json();
+    throw new Error(e.error?.message || JSON.stringify(e));
+  }
+  const dep = await dr.json();
+  log('✅ File terkirim ke Vercel!', 's');
+  log('⏳ Menunggu build selesai...', 'a');
+
+  let live = dep.url ? `https://${dep.url}` : `https://${pn}.vercel.app`;
+  let attempts = 0;
+
+  while (attempts < 20) {
+    await delay(3000);
+    try {
+      const sr = await fetch(`https://api.vercel.com/v13/deployments/${dep.id}`, {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (sr.ok) {
+        const sd = await sr.json();
+        const state = sd.readyState || sd.status || sd.state || '';
+        if (state === 'READY') {
+          if (sd.url) live = `https://${sd.url}`;
+          log('✅ Build selesai!', 's');
+          break;
+        }
+        if (state === 'ERROR' || state === 'CANCELED') {
+          throw new Error('Build Vercel gagal.');
+        }
+        log(`⏳ Status: ${state || 'building'}...`, 'i');
+      }
+    } catch (e) {
+      if (e.message.includes('gagal')) throw e;
+    }
+    attempts++;
+  }
+
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+  log('🎉 VERCEL DEPLOY SUKSES!', 'b');
+  log(`🔗 ${live}`, 's');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+
+  showResult(live, '', 'https://vercel.com/dashboard', 'Live di Vercel ▲', null);
+  saveHistory(pn, live, 'https://vercel.com/dashboard', 'vc');
+}
+
+// ══════════════════════════════════════════
+//  NETLIFY DEPLOY
+// ══════════════════════════════════════════
+async function depNL(token, code) {
+  const sn = (document.getElementById('nlname').value || '').trim()
+    .replace(/\s+/g, '-').toLowerCase()
+    .replace(/[^a-z0-9\-]/g, '');
+
+  log('🔑 Verifikasi Netlify token...', 'a');
+  const ur = await fetch('https://api.netlify.com/api/v1/user', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if (!ur.ok) throw new Error('Token Netlify tidak valid!');
+  const user = await ur.json();
+  log(`✅ Login sebagai: ${user.email || 'OK'}`, 's');
+
+  log('🌿 Membuat site Netlify...', 'a');
+  const siteBody = {};
+  if (sn) siteBody.name = sn;
+
+  const sr = await fetch('https://api.netlify.com/api/v1/sites', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(siteBody)
+  });
+  if (!sr.ok) {
+    const e = await sr.json();
+    throw new Error(e.message || 'Gagal bikin site Netlify');
+  }
+  const site = await sr.json();
+  log(`✅ Site "${site.name}" dibuat!`, 's');
+
+  log('📦 Buat ZIP...', 'a');
+  const zip  = new JSZip();
+  zip.file('index.html', code);
+  const blob = await zip.generateAsync({ type: 'blob' });
+  log(`✅ ZIP siap (${(blob.size / 1024).toFixed(1)} KB)`, 's');
+
+  log('🚀 Upload ke Netlify...', 'a');
+  const dr = await fetch(
+    `https://api.netlify.com/api/v1/sites/${site.id}/deploys`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/zip'
+      },
+      body: blob
+    }
+  );
+  if (!dr.ok) {
+    const e = await dr.json();
+    throw new Error(e.message || 'Gagal upload ke Netlify');
+  }
+  const dep = await dr.json();
+  log('✅ Upload berhasil!', 's');
+  log('⏳ Menunggu deploy...', 'a');
+
+  let live = `https://${site.name}.netlify.app`;
+  let attempts = 0;
+
+  while (attempts < 20) {
+    await delay(3000);
+    try {
+      const pr = await fetch(
+        `https://api.netlify.com/api/v1/deploys/${dep.id}`,
+        { headers: { Authorization: 'Bearer ' + token } }
+      );
+      if (pr.ok) {
+        const pd = await pr.json();
+        if (pd.state === 'ready') {
+          if (pd.ssl_url)      live = pd.ssl_url;
+          else if (pd.url)     live = pd.url;
+          log('✅ Deploy selesai!', 's');
+          break;
+        }
+        if (pd.state === 'error') throw new Error('Deploy Netlify gagal.');
+        log(`⏳ Status: ${pd.state}...`, 'i');
+      }
+    } catch (e) {
+      if (e.message.includes('gagal')) throw e;
+    }
+    attempts++;
+  }
+
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+  log('🎉 NETLIFY DEPLOY SUKSES!', 'b');
+  log(`🔗 ${live}`, 's');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━', 'i');
+
+  const dash = `https://app.netlify.com/sites/${site.name}`;
+  showResult(live, '', dash, 'Live di Netlify 🌿', null);
+  saveHistory(site.name, live, dash, 'nl');
+}
+</script>
+</body>
+</html>
